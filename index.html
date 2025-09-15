@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Quản lý chuyến xe 🚖</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    .car-layout { display: flex; gap: 10px; margin: 10px 0; }
+    .seat { border: 1px solid #333; padding: 10px; cursor: pointer; }
+    .seat.selected { background: green; color: white; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+  </style>
+</head>
+<body>
+  <h2>🚖 Quản lý chuyến xe</h2>
+
+  <form id="tripForm">
+    <input type="text" id="name" placeholder="Tên khách" required>
+    <input type="text" id="phone" placeholder="SĐT" required>
+    <input type="text" id="from" placeholder="Điểm đi" required>
+    <input type="text" id="to" placeholder="Điểm đến" required>
+    <input type="number" id="price" placeholder="Giá" required>
+    <select id="status">
+      <option value="Chưa thanh toán">Chưa thanh toán</option>
+      <option value="Đã cọc">Đã cọc</option>
+      <option value="Đã thanh toán">Đã thanh toán</option>
+    </select>
+
+    <h4>Chọn ghế:</h4>
+    <div class="car-layout">
+      <div class="seat" data-seat="Ghế phụ">Ghế phụ</div>
+      <div class="seat" data-seat="Ghế sau trái">Sau trái</div>
+      <div class="seat" data-seat="Ghế sau giữa">Sau giữa</div>
+      <div class="seat" data-seat="Ghế sau phải">Sau phải</div>
+    </div>
+
+    <input type="hidden" id="seat" required>
+    <button type="submit">➕ Thêm chuyến</button>
+  </form>
+
+  <h3>📋 Danh sách chuyến</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Ngày</th><th>Tên</th><th>SĐT</th><th>Từ</th><th>Đến</th>
+        <th>Ghế</th><th>Giá</th><th>Trạng thái</th>
+      </tr>
+    </thead>
+    <tbody id="tripList"></tbody>
+  </table>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbzIIAn1E8J2nWAJBbV5r7oGQlCKNpfvqPojkJKjJeqF7eB-5HJbg33SUZ3vj0C7cfa-/exec"; // 🔥 Thay bằng link Web App của bạn
+
+    const form = document.getElementById("tripForm");
+    const tripList = document.getElementById("tripList");
+    const seatInput = document.getElementById("seat");
+    const seats = document.querySelectorAll(".seat");
+
+    // chọn ghế
+    seats.forEach(seat => {
+      seat.addEventListener("click", () => {
+        seats.forEach(s => s.classList.remove("selected"));
+        seat.classList.add("selected");
+        seatInput.value = seat.dataset.seat;
+      });
+    });
+
+    // load dữ liệu
+    function loadTrips() {
+      fetch(API_URL)
+        .then(res => res.json())
+        .then(data => {
+          tripList.innerHTML = "";
+          data.forEach(trip => {
+            let row = document.createElement("tr");
+            row.innerHTML = `
+              <td>${trip["Ngày"]}</td>
+              <td>${trip["Tên khách"]}</td>
+              <td>${trip["Số điện thoại"]}</td>
+              <td>${trip["Điểm đi"]}</td>
+              <td>${trip["Điểm đến"]}</td>
+              <td>${trip["Ghế"]}</td>
+              <td>${trip["Giá"]}</td>
+              <td>${trip["Trạng thái"]}</td>
+            `;
+            tripList.appendChild(row);
+          });
+        });
+    }
+    loadTrips();
+
+    // submit form
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const trip = {
+        date: new Date().toLocaleDateString(),
+        name: document.getElementById("name").value,
+        phone: document.getElementById("phone").value,
+        from: document.getElementById("from").value,
+        to: document.getElementById("to").value,
+        seat: seatInput.value,
+        price: document.getElementById("price").value,
+        status: document.getElementById("status").value
+      };
+
+      fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(trip)
+      })
+      .then(res => res.json())
+      .then(() => {
+        form.reset();
+        seats.forEach(s => s.classList.remove("selected"));
+        seatInput.value = "";
+        loadTrips();
+      });
+    });
+  </script>
+</body>
+</html>
